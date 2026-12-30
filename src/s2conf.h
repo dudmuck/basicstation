@@ -69,6 +69,14 @@
 #define DFLT_TX_AIM_GAP          "\"60ms\""
 #endif // defined(CFG_platform_cisco)
 
+#if defined(CFG_lgwsdr)
+// A frame goes through GNU Radio and USB, and the SDR is tuned after the end of the frame before
+#undef DFLT_TX_MIN_GAP
+#undef DFLT_TX_AIM_GAP
+#define DFLT_TX_MIN_GAP          "\"20ms\""
+#define DFLT_TX_AIM_GAP          "\"60ms\""
+#endif // defined(CFG_lgwsdr)
+
 
 
 

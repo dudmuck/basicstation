@@ -95,6 +95,8 @@ CFG.std     = logini_lvl=INFO tlsdebug ral_lgw
 CFG.stdn    = logini_lvl=INFO tlsdebug ral_master_slave
 CFG.debug   = logini_lvl=DEBUG selftests tlsdebug ral_lgw
 CFG.debugn  = logini_lvl=DEBUG selftests tlsdebug ral_master_slave
+#  sdr replaces libloragw by an SDR with gr-lora_sdr (platform linux only)
+CFG.sdr     = logini_lvl=INFO tlsdebug ral_lgw lgwsdr
 
 # -- Platform specific
 CFG.linux   = linux lgw1 no_leds
@@ -136,6 +138,7 @@ CFLAGS.linux.testms   = -g -O0 --coverage
 CFLAGS.linux.testfs   = -g -O0 --coverage
 CFLAGS.linux.testpin  = -g -O3
 CFLAGS.linux.std      = -g -O3
+CFLAGS.linux.sdr      = -g -O3
 
 LIBS.linux   = -llgw   ${MBEDLIBS}      -lpthread
 LIBS.linuxV2 = -llgw2  ${MBEDLIBS} -lrt -lpthread -lspi

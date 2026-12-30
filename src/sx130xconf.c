@@ -452,6 +452,12 @@ static void sx130xconf_challoc_cb (void* ctx, challoc_t* ch, int flag) {
             ifconf->bandwidth = BW125;
 #if defined(CFG_sx1302)
             ifconf->datarate  = DR_UNDEFINED;
+#elif defined(CFG_lgwsdr)
+            // Only the data rates of the plan - every SF costs computing time
+            ifconf->datarate  = DR_UNDEFINED;
+            int sf1 = ch->chdef.rps.minSF, sf2 = ch->chdef.rps.maxSF;
+            for( int sf=min(sf1,sf2); sf<=max(sf1,sf2); sf++ )
+                ifconf->datarate |= ral_rps2sf(rps_make(sf, BW125));
 #else
             ifconf->datarate  = DR_LORA_MULTI;
 #endif

@@ -103,6 +103,24 @@ RADIODEV=/dev/ttyACM0 ../../build-linuxpico-std/bin/station
 
 **Note:** The serial device for the PicoCell MAY be passed as an environment variable using `RADIODEV`.
 
+#### SDR (Linux OS as HOST + LimeSDR or another SDR + [gr-lora_sdr](https://github.com/tapparelj/gr-lora_sdr))
+
+With the variant `sdr`, Station has no driver for a concentrator. Instead, it connects to a program that receives and sends with an SDR: `station_bridge` of gr-lora_sdr. Its options and limits are described there. FSK, LBT and beacons are not possible.
+
+``` sourceCode
+cd basicstation
+make platform=linux variant=sdr
+```
+
+In `station.conf`, the parameter `device` is the path of the program's socket, with 63 characters at most. Start the program first:
+
+``` sourceCode
+python3 -m gnuradio.lora_sdr.station_bridge /run/user/1000/lora_radio
+build-linux-sdr/bin/station --home <folder with station.conf> -d
+```
+
+The counter for the time of frames is the sample clock of the SDR (see [lgwsdr.c](src/lgwsdr.c)).
+
 ## Next Steps
 
 Next,
