@@ -2,6 +2,8 @@
 
 # LoRa Basics™ Station
 
+> **Gateway with a software defined radio (SDR):** the branch [sdr-radio](https://github.com/dudmuck/basicstation/tree/sdr-radio) of this fork makes a LoRaWAN gateway out of an SDR such as the LimeSDR and [gr-lora_sdr](https://github.com/dudmuck/gr-lora_sdr/tree/multi-sf-better-sync), without a LoRa concentrator. Its README shows how to set it up. The branch `master` is the original Basic Station, except for this note.
+
 [Basic Station](https://doc.sm.tc/station) is a LoRaWAN Gateway implementation, including features like
 
 *  **Ready for LoRaWAN Classes A, B, and C**
