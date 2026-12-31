@@ -2,6 +2,120 @@
 
 # LoRa Basics™ Station
 
+> **This is the branch `sdr-radio` of a fork.** It makes a LoRaWAN gateway out of a software defined radio (SDR) and [gr-lora_sdr](https://github.com/dudmuck/gr-lora_sdr/tree/multi-sf-better-sync), without a LoRa concentrator. The branch stays separate: it isn't merged into `master` or into the original [Basic Station](https://github.com/lorabasics/basicstation). The next section shows how to use it. The sections after it are those of Basic Station 2.0.6.
+
+## Gateway with an SDR
+
+```
+LoRaWAN devices  <- radio ->  SDR  <- USB ->  station_bridge  <- socket ->  Station          <- internet ->  network server
+                                              of gr-lora_sdr                variant `sdr`
+```
+
+Station usually has a driver for a concentrator such as the SX1301. In the variant `sdr`, [lgwsdr.c](src/lgwsdr.c) takes its place and connects to `station_bridge`, a program of gr-lora_sdr that receives and sends with the SDR. Both programs run on the same computer. Station passes on the channels that the network server wants, and `station_bridge` receives all of them at the same time.
+
+So far, it has only been tested with a LimeSDR Mini 2, by cable and in the US915 band. See [Tests and limits](#tests-and-limits).
+
+#### Step 1: Installing gr-lora_sdr
+
+`station_bridge` is in the branch `multi-sf-better-sync` of a fork, not in the original gr-lora_sdr. It needs GNU Radio 3.10 and [SoapySDR](https://github.com/pothosware/SoapySDR) with its Python module and the driver for the radio. These are the packages for a LimeSDR in Ubuntu 26.04:
+
+``` sourceCode
+sudo apt install git make cmake g++ gnuradio-dev python3-soapysdr soapysdr-module-lms7
+git clone -b multi-sf-better-sync https://github.com/dudmuck/gr-lora_sdr.git
+cd gr-lora_sdr
+mkdir build
+cd build
+cmake ..
+make -j4
+sudo make install
+sudo ldconfig
+```
+
+If a conda environment is active, the build takes the GNU Radio of that environment. It then needs SoapySDR and the driver as well.
+
+#### Step 2: Compiling Station
+
+``` sourceCode
+git clone -b sdr-radio https://github.com/dudmuck/basicstation.git
+cd basicstation
+make platform=linux variant=sdr
+```
+
+The result is `build-linux-sdr/bin/station`. The variant is only for the platform `linux`.
+
+#### Step 3: Making a folder for the gateway
+
+Register the gateway at the network server first. It needs an EUI, a frequency plan and a key for the connection of Basic Station (LNS). At The Things Stack, this is an API key with the right to link as a gateway.
+
+Then make a folder with four files, for example `~/sdr-gateway`. The first one is `station.conf`:
+
+``` json
+{
+    "SX1301_conf": {
+        "lorawan_public": true,
+        "clksrc": 1,
+        "device": "/run/user/1000/lora_radio",
+        "radio_0": { "type": "SX1257", "rssi_offset": 0, "tx_enable": true },
+        "radio_1": { "type": "SX1257", "rssi_offset": 0, "tx_enable": false }
+    },
+    "station_conf": {
+        "routerid": "AA-BB-CC-DD-EE-FF-00-11",
+        "log_file": "stderr",
+        "log_level": "VERBOSE"
+    }
+}
+```
+
+*  `device` is the path of the socket between both programs, with 63 characters at most. `1000` is the number of the user (`id -u`).
+*  `routerid` is the EUI of the gateway.
+*  Leave the entries for the SX1301 and the SX1257 as they are. Station needs them, but the radio is set with the options of `station_bridge`.
+
+The other files are the address of the server, the certificate that it is checked with, and the key. For The Things Stack:
+
+``` sourceCode
+cd ~/sdr-gateway
+echo 'wss://<address of the server>:8887' > tc.uri
+curl -o tc.trust https://letsencrypt.org/certs/isrgrootx1.pem
+(umask 077; read -rsp 'Key: ' KEY; printf 'Authorization: Bearer %s\r\n' "$KEY" > tc.key)
+```
+
+#### Step 4: Starting both programs
+
+Start `station_bridge` first. If it isn't running, Station tries again after 10 s. These are the settings of the tests, for a LimeSDR Mini 2 and US915:
+
+``` sourceCode
+python3 -m gnuradio.lora_sdr.station_bridge /run/user/1000/lora_radio \
+    --rx-gain 30 --rx-antenna LNAW --rx-bandwidth 2.5e6 \
+    --tx-gain 35 --tx-antenna BAND2 --tx-freq 925.4e6
+```
+
+**Without `--tx-gain`, nothing is sent**, so devices can't join. Only transmit into a cable or where it is allowed: the power that the server wants is ignored, and only `--tx-gain` decides about it. `--tx-freq` is the middle of all frequencies for sending, here 923.3 to 927.5 MHz. Another SDR needs `--device` with the arguments for SoapySDR, and its own antennas and gains.
+
+Then start Station in a second terminal, in the folder `basicstation`:
+
+``` sourceCode
+build-linux-sdr/bin/station --home ~/sdr-gateway
+```
+
+Once Station has the channels from the server, `station_bridge` prints `radio started`, and Station prints `Concentrator started`. After that, Station prints a line with `RX` for each frame, because of the `log_level` in `station.conf`.
+
+*  With the option `-d`, Station starts itself again when it ends, for example because the radio has stopped. `station_bridge` needs a service manager such as systemd for that.
+*  `station_bridge` takes much less processor time if it may only use one or two cores, for example with `taskset -c 0 python3 -m ...`. With eight channels, a wide one and a Core i7-12700, it was 0.5 cores on one core and 2.0 without a limit.
+
+The [description of `station_bridge`](https://github.com/dudmuck/gr-lora_sdr/tree/multi-sf-better-sync#gateway-with-basic-station) has more about its options, the level of the signals (RSSI) and the measurements.
+
+#### Tests and limits
+
+*  **LoRaWAN device and The Things Stack:** in four runs of 7 to 20 minutes on the channels of US915 sub-band 2, the device joined, all 70 frames on these channels arrived at the server, and the device received all 26 answers that Station sent, two of them in the second receive window.
+*  **Ten hours** with an LR1110 and a small network server, on nine channels: all 7044 frames arrived at the server, and the LR1110 received 7043 of the 7044 answers.
+*  **Not tested:** antennas, weak signals, other bands and other SDRs.
+*  **Not possible:** FSK, listen before talk (LBT) and beacons of class B.
+*  **Late answers:** Station passes a frame to the radio 60 ms before its start, instead of the usual 20 ms, and drops one that comes later. The Things Stack usually sends an answer for the first receive window 3 to 4.4 s ahead. In the tests, only one message was dropped, which was queued at the last moment on purpose.
+
+The counter for the time of frames is the sample clock of the SDR.
+
+## About Basic Station
+
 [Basic Station](https://doc.sm.tc/station) is a LoRaWAN Gateway implementation, including features like
 
 *  **Ready for LoRaWAN Classes A, B, and C**
@@ -103,29 +217,9 @@ RADIODEV=/dev/ttyACM0 ../../build-linuxpico-std/bin/station
 
 **Note:** The serial device for the PicoCell MAY be passed as an environment variable using `RADIODEV`.
 
-#### SDR (Linux OS as HOST + LimeSDR or another SDR + [gr-lora_sdr](https://github.com/tapparelj/gr-lora_sdr))
+#### SDR (Linux OS as HOST + LimeSDR or another SDR + gr-lora_sdr)
 
-With the variant `sdr`, Station has no driver for a concentrator. Instead, it connects to a program that receives and sends with an SDR: `station_bridge` of gr-lora_sdr. It is in the branch [multi-sf-better-sync](https://github.com/dudmuck/gr-lora_sdr/tree/multi-sf-better-sync#gateway-with-basic-station) of a fork, not in the original gr-lora_sdr. Its options and limits are described there. FSK, LBT and beacons are not possible.
-
-Tested with a LimeSDR Mini 2, connected to an LR1110 by cable, and a small network server, with nine channels: in ten hours, all 7044 frames arrived at the server, and the LR1110 received 7043 of the 7044 answers.
-
-Tested with a real LoRaWAN device and The Things Stack as well, by cable, on the channels of US915 sub-band 2: the device joined, all 38 frames on these channels arrived at the server, and the device received all 12 answers that Station sent, two of them in the second receive window. The server sends an answer right away, and Station keeps it until shortly before its start: the ones for the first window came 3 to 4.4 s ahead. With this variant, Station passes a frame to the radio 60 ms before its start, instead of the usual 20 ms, and drops one that comes later. This happened to one more message, which was queued at the last moment on purpose, for the test of the second window. It came 45 ms before its start.
-
-``` sourceCode
-cd basicstation
-make platform=linux variant=sdr
-```
-
-In `station.conf`, the parameter `device` is the path of the program's socket, with 63 characters at most. Start the program first:
-
-``` sourceCode
-python3 -m gnuradio.lora_sdr.station_bridge /run/user/1000/lora_radio
-build-linux-sdr/bin/station --home <folder with station.conf> -d
-```
-
-The program takes much less processor time if it may only use one or two cores, for example with `taskset -c 0`. Its description has the measurements.
-
-The counter for the time of frames is the sample clock of the SDR (see [lgwsdr.c](src/lgwsdr.c)).
+See [Gateway with an SDR](#gateway-with-an-sdr).
 
 ## Next Steps
 
