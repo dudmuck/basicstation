@@ -105,7 +105,9 @@ RADIODEV=/dev/ttyACM0 ../../build-linuxpico-std/bin/station
 
 #### SDR (Linux OS as HOST + LimeSDR or another SDR + [gr-lora_sdr](https://github.com/tapparelj/gr-lora_sdr))
 
-With the variant `sdr`, Station has no driver for a concentrator. Instead, it connects to a program that receives and sends with an SDR: `station_bridge` of gr-lora_sdr. Its options and limits are described there. FSK, LBT and beacons are not possible.
+With the variant `sdr`, Station has no driver for a concentrator. Instead, it connects to a program that receives and sends with an SDR: `station_bridge` of gr-lora_sdr. It is in the branch [multi-sf-better-sync](https://github.com/dudmuck/gr-lora_sdr/tree/multi-sf-better-sync#gateway-with-basic-station) of a fork, not in the original gr-lora_sdr. Its options and limits are described there. FSK, LBT and beacons are not possible.
+
+Tested with a LimeSDR Mini 2, connected to an LR1110 by cable, and a small network server, with nine channels: in ten hours, all 7044 frames arrived at the server, and the LR1110 received 7043 of the 7044 answers. Not tested with a real LoRaWAN device.
 
 ``` sourceCode
 cd basicstation
