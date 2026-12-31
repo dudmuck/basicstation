@@ -123,6 +123,8 @@ python3 -m gnuradio.lora_sdr.station_bridge /run/user/1000/lora_radio
 build-linux-sdr/bin/station --home <folder with station.conf> -d
 ```
 
+The program takes much less processor time if it may only use one or two cores, for example with `taskset -c 0`. Its description has the measurements.
+
 The counter for the time of frames is the sample clock of the SDR (see [lgwsdr.c](src/lgwsdr.c)).
 
 ## Next Steps
