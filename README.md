@@ -109,7 +109,7 @@ With the variant `sdr`, Station has no driver for a concentrator. Instead, it co
 
 Tested with a LimeSDR Mini 2, connected to an LR1110 by cable, and a small network server, with nine channels: in ten hours, all 7044 frames arrived at the server, and the LR1110 received 7043 of the 7044 answers.
 
-Tested with a real LoRaWAN device and The Things Stack as well, by cable, on the channels of US915 sub-band 2: the device joined, all 38 frames on these channels arrived at the server, and the device received all 12 answers that Station sent, two of them in the second receive window. One more message was dropped, because the server sent it only 45 ms before its start. With this variant, Station needs a frame 60 ms before its start, instead of the usual 20 ms.
+Tested with a real LoRaWAN device and The Things Stack as well, by cable, on the channels of US915 sub-band 2: the device joined, all 38 frames on these channels arrived at the server, and the device received all 12 answers that Station sent, two of them in the second receive window. The server sends an answer right away, and Station keeps it until shortly before its start: the ones for the first window came 3 to 4.4 s ahead. With this variant, Station passes a frame to the radio 60 ms before its start, instead of the usual 20 ms, and drops one that comes later. This happened to one more message, which was queued at the last moment on purpose, for the test of the second window. It came 45 ms before its start.
 
 ``` sourceCode
 cd basicstation
