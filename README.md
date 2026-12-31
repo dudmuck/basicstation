@@ -107,7 +107,9 @@ RADIODEV=/dev/ttyACM0 ../../build-linuxpico-std/bin/station
 
 With the variant `sdr`, Station has no driver for a concentrator. Instead, it connects to a program that receives and sends with an SDR: `station_bridge` of gr-lora_sdr. It is in the branch [multi-sf-better-sync](https://github.com/dudmuck/gr-lora_sdr/tree/multi-sf-better-sync#gateway-with-basic-station) of a fork, not in the original gr-lora_sdr. Its options and limits are described there. FSK, LBT and beacons are not possible.
 
-Tested with a LimeSDR Mini 2, connected to an LR1110 by cable, and a small network server, with nine channels: in ten hours, all 7044 frames arrived at the server, and the LR1110 received 7043 of the 7044 answers. Not tested with a real LoRaWAN device.
+Tested with a LimeSDR Mini 2, connected to an LR1110 by cable, and a small network server, with nine channels: in ten hours, all 7044 frames arrived at the server, and the LR1110 received 7043 of the 7044 answers.
+
+Tested with a real LoRaWAN device and The Things Stack as well, by cable, on the channels of US915 sub-band 2: the device joined, all 38 frames on these channels arrived at the server, and the device received all 12 answers that Station sent, two of them in the second receive window. One more message was dropped, because the server sent it only 45 ms before its start. With this variant, Station needs a frame 60 ms before its start, instead of the usual 20 ms.
 
 ``` sourceCode
 cd basicstation
